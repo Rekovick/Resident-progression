@@ -1012,9 +1012,10 @@ const KIND_STEPS = {
 };
 const privSteps = p => uniq((KIND_STEPS[p.kind] || KIND_STEPS.none)(p.crit).filter(Boolean));
 /* The team some procedures take, whichever library entry a case was saved under (caseShape):
-   carpal tunnel, one senior or midsenior who operates and a junior who only closes; a single-level microdiscectomy, a senior and a midsenior. */
+   carpal tunnel and endoscopic third ventriculostomy, one senior or midsenior who operates and a junior who only closes; a single-level microdiscectomy, a senior and a midsenior. */
 const PRIV_SHAPE = {
   ctr: { slots: ["SM", "J"], only: { J: ["sp.closure"] } },
+  etv: { slots: ["SM", "J"], only: { J: ["sp.closure"] } },
   microdisc: { slots: ["S", "M"] },
 };
 /* Every procedure on the list is in the case library; the ladder procedures already there take theirs. */
