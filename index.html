@@ -1670,8 +1670,19 @@ function planList(cases, unavailable, ym) {
   const cnt = id => casesThisMonth(id, ym) + (extra[id] || 0);
   const minOf = id => SURG_MIN[LEVELS[run(S.residents[id]).level].key] || 0;
   const place = (slot, id, why) => { slot.id = id; slot.why = why; used.add(id); extra[id] = (extra[id] || 0) + 1; };
+  // round 0: a thesis case always takes the resident whose thesis it is, beyond the case's usual team if no place fits them
+  const thesisMiss = {};
+  cases.forEach((cs, ci) => {
+    const id = cs.thesis;
+    if (!id || !S.residents[id]) return;
+    if (!pool.includes(id)) { thesisMiss[ci] = `${nm(id)} is ${unavailable.includes(id) ? "ticked as on leave or post-call" : "not yet on the theatre teams"}, so isn't placed on their thesis case`; return; }
+    const g = groupOf(run(S.residents[id]).level);
+    let slot = slots.find(s => s.ci === ci && !s.id && s.gs.includes(g));
+    if (!slot) { slot = { ci, g, gs: [g], id: null, why: "" }; slots.push(slot); }
+    place(slot, id, "Thesis case");
+  });
   // round 1: minimums, furthest behind first
-  slots.forEach(slot => {
+  slots.filter(s => !s.id).forEach(slot => {
     const c = pool.filter(id => !used.has(id) && slot.gs.includes(groupOf(run(S.residents[id]).level)) && cnt(id) < minOf(id))
       .sort((a, b) => (minOf(b) - cnt(b)) - (minOf(a) - cnt(a)) || (cxOf(a).lastDate || "").localeCompare(cxOf(b).lastDate || ""));
     if (c.length) place(slot, c[0], `Below the monthly minimum (${cnt(c[0])} of ${minOf(c[0])} cases)`);
@@ -1686,7 +1697,7 @@ function planList(cases, unavailable, ym) {
   });
   return cases.map((cs, ci) => {
     const members = slots.filter(s => s.ci === ci && s.id).map(s => ({ id: s.id, why: s.why, g: groupOf(run(S.residents[s.id]).level) }));
-    const empty = slots.filter(s => s.ci === ci && !s.id).map(s => s.why);
+    const empty = slots.filter(s => s.ci === ci && !s.id).map(s => s.why).concat(thesisMiss[ci] ? [thesisMiss[ci]] : []);
     if (isLP(cs)) return Object.assign(planLP(members.map(m => m.id)), { empty });
     const priv = privOfCase(cs);
     const sp = cs.ladder && PROCS[cs.ladder] && PROCS[cs.ladder].steps.length ? splitSteps(caseSeq(cs), orderedSteps(cs), members, priv) : planByStep(cs, members, priv);
@@ -2375,7 +2386,7 @@ function teamLines(c) {
   const lines = (c.team || []).map(m => {
     const a = st === "done" ? attOf(m) : "";
     const badge = a === "unx" ? `<span class="att-bad">No-show</span>` : a === "exc" ? `<span class="att-mid">Excused</span>` : a === "late" ? `<span class="att-mid">Late</span>` : "";
-    return `<div class="tm">${avatar(m.rid, "sm")}<strong>${esc(nm(m.rid))}</strong><span class="role ${esc(m.role)}">${esc(ROLE_TEXT[m.role] || m.role)}</span>${m.steps && m.steps.length ? `<span class="steps">${esc(stepList(m.steps))}</span>` : ""}${m.stretch && m.stretch.length ? `<span class="chip warn">Stretch</span>` : ""}${badge}</div>`;
+    return `<div class="tm">${avatar(m.rid, "sm")}<strong>${esc(nm(m.rid))}</strong><span class="role ${esc(m.role)}">${esc(ROLE_TEXT[m.role] || m.role)}</span>${m.steps && m.steps.length ? `<span class="steps">${esc(stepList(m.steps))}</span>` : ""}${m.stretch && m.stretch.length ? `<span class="chip warn">Stretch</span>` : ""}${c.thesis && m.rid === c.thesis ? `<span class="chip accent">Thesis</span>` : ""}${badge}</div>`;
   });
   (c.extra || []).forEach(x => lines.push(`<div class="tm">${avatar(x.rid, "sm")}<strong>${esc(nm(x.rid))}</strong><span class="role">${x.for ? "Covered for " + esc(nm(x.for)) : "Also attended"}</span></div>`));
   if ((c.specialistSteps || []).length) lines.push(`<div class="tm"><span class="role">Specialist</span><span class="steps">${esc(stepList(c.specialistSteps))}</span></div>`);
@@ -2907,7 +2918,7 @@ function planHTML(plan, cs) {
   const chk = cs ? surgeonCheck(cs) : null, pv = cs ? privOfCase(cs) : null;
   return `<div class="plancase">${cs ? `<div class="row"><strong>${esc(caseTitle(cs) || "Untitled case")}</strong><span class="chip line">Category ${pv.cat}${pv.dag ? " †" : ""}</span>${cs.consultant ? `<span class="small">${ic("shield")} ${esc(cs.consultant)}</span>` : ""}${cs.specialist ? `<span class="small muted">${esc(cs.specialist)}</span>` : ""}</div>` : ""}
     ${chk ? `<div class="note ${chk.tone}">${esc(chk.text)}</div>` : ""}
-    ${plan.team.map(t => `<div class="planrow"><div>${person(t.id, pill(lvlOf(t.id)))}</div><div><span class="role ${esc(t.role)}">${esc(ROLE_TEXT[t.role] || t.role)}</span> ${t.steps && t.steps.length ? esc(stepList(t.steps)) : ""}${t.stretch && t.stretch.length ? ` <span class="chip warn">Stretch</span>` : ""}<div class="why">${esc(t.why || "")}</div></div></div>`).join("") || `<p class="small muted">No residents placed.</p>`}
+    ${plan.team.map(t => `<div class="planrow"><div>${person(t.id, pill(lvlOf(t.id)))}</div><div><span class="role ${esc(t.role)}">${esc(ROLE_TEXT[t.role] || t.role)}</span> ${t.steps && t.steps.length ? esc(stepList(t.steps)) : ""}${t.stretch && t.stretch.length ? ` <span class="chip warn">Stretch</span>` : ""}${cs && cs.thesis && t.id === cs.thesis ? ` <span class="chip accent">Thesis</span>` : ""}<div class="why">${esc(t.why || "")}</div></div></div>`).join("") || `<p class="small muted">No residents placed.</p>`}
     ${plan.specialistSteps && plan.specialistSteps.length ? `<div class="planrow"><div><strong>Specialist</strong>${cs && cs.specialist ? `<div class="small muted">${esc(cs.specialist)}</div>` : ""}</div><div>${esc(stepList(plan.specialistSteps))}<div class="why">No resident on this case is allowed these or learning them yet; within the specialist's privilege</div></div></div>` : ""}
     ${plan.consultantSteps && plan.consultantSteps.length ? `<div class="planrow"><div><strong>Consultant</strong>${cs && cs.consultant ? `<div class="small muted">${esc(cs.consultant)}</div>` : ""}</div><div>${esc(stepList(plan.consultantSteps))}<div class="why">The surgeon of record takes the hardest steps no resident takes, and any beyond the specialist's privilege</div></div></div>` : ""}
     ${plan.noBackup ? `<div class="note warn">No resident here has ${RULE.lpBackup} successful punctures, so the specialist stands by as backup.</div>` : ""}
@@ -2957,7 +2968,7 @@ function openListEdit(date, list) {
   const kept = open.find(c => Array.isArray(c.away));
   const away = kept ? kept.away.filter(id => S.residents[id]) : rotaDay(addDays(date, -1)).filter(id => S.residents[id]);
   openModal({ type: "list", draft: { editing: true, ids: open.map(c => c.id), origDate: date, list: list || LISTS[0], date, away, locked: locked.map(c => c.id),
-    cases: open.map(c => Object.assign(newCase(c.cat), { id: c.id, title: c.title || "", ladder: c.ladder || "", steps: (c.steps || []).slice(), specialist: c.specialist || "", consultant: c.consultant || "", priv: c.priv || "", fileNo: c.fileNo || "", libId: c.lib || null, createdAt: c.createdAt })) } });
+    cases: open.map(c => Object.assign(newCase(c.cat), { id: c.id, title: c.title || "", ladder: c.ladder || "", steps: (c.steps || []).slice(), specialist: c.specialist || "", consultant: c.consultant || "", priv: c.priv || "", fileNo: c.fileNo || "", thesis: c.thesis || "", libId: c.lib || null, createdAt: c.createdAt })) } });
 }
 function listModal() {
   const d = S.modal.draft;
@@ -2971,7 +2982,7 @@ function listModal() {
     <label class="field"><span>Date</span><input type="date" id="ls-date" data-m="date" value="${esc(d.date)}" data-rerender></label></div>
     <div class="stack"><h3>Cases</h3>
       ${d.cases.map((c, k) => `<div class="ce stack"><div class="caserow"><span class="label">Case ${k + 1}</span><button class="btn ghost sm" data-act="ls-del" data-k="${k}">Remove</button></div>${caseEditor(c, k)}
-        <div class="fields"><label class="field"><span>Consultant (surgeon of record)</span><input type="text" list="cons-list" id="ls-${k}-cons" data-lc="${k}" data-f="consultant" value="${esc(c.consultant || "")}" dir="auto"></label><label class="field"><span>Specialist</span><input type="text" list="spec-list" id="ls-${k}-spec" data-lc="${k}" data-f="specialist" value="${esc(c.specialist)}" dir="auto"></label><label class="field"><span>File number (optional)</span><input type="text" id="ls-${k}-file" data-lc="${k}" data-f="fileNo" value="${esc(c.fileNo || "")}"></label></div></div>`).join("") || `<p class="small muted">Add the list's cases.</p>`}
+        <div class="fields"><label class="field"><span>Consultant (surgeon of record)</span><input type="text" list="cons-list" id="ls-${k}-cons" data-lc="${k}" data-f="consultant" value="${esc(c.consultant || "")}" dir="auto"></label><label class="field"><span>Specialist</span><input type="text" list="spec-list" id="ls-${k}-spec" data-lc="${k}" data-f="specialist" value="${esc(c.specialist)}" dir="auto"></label><label class="field"><span>File number (optional)</span><input type="text" id="ls-${k}-file" data-lc="${k}" data-f="fileNo" value="${esc(c.fileNo || "")}"></label><label class="field"><span>Thesis case of (optional)</span><select id="ls-${k}-thesis" data-lc="${k}" data-f="thesis"><option value="">Nobody</option>${sortedIds().filter(id => run(S.residents[id]).level >= 1).map(id => `<option value="${id}" ${c.thesis === id ? "selected" : ""}>${esc(S.residents[id].name)}</option>`).join("")}</select></label></div></div>`).join("") || `<p class="small muted">Add the list's cases.</p>`}
       <div><button class="btn" data-act="ls-add">${ic("plus")}Add a case</button></div></div>
     <div class="field"><span>On leave or post-call (skipped)</span>${post.length ? `<p class="small muted" style="margin-bottom:6px">On call the night before, so ticked as post-call: ${esc(post.map(nm).join(", "))}.</p>` : ""}${residentPicker(d.away, "away", id => run(S.residents[id]).level >= 1)}</div>
     ${plans.length ? `<div class="stack"><h3>Assignment</h3><div class="plan">${plans.map((p, k) => planHTML(p, d.cases[k])).join("")}</div></div>` : ""}${errLine()}</div>
@@ -3336,7 +3347,7 @@ document.addEventListener("click", async e => {
       if (d.editing) d.ids.forEach(id => { map[id] = null; });
       for (let k = 0; k < d.cases.length; k++) {
         const c = d.cases[k], lib = await rememberCase(c), id = c.id && sameMonth ? c.id : "c" + uid();
-        map[id] = caseFromPlan({ date: d.date, kind: "elective", list: d.list, title: c.title.trim(), lib, cat: c.cat, ladder: c.ladder || "", steps: orderedSteps(c), specialist: (c.specialist || "").trim(), consultant: (c.consultant || "").trim(), priv: privOfCase(c).key, fileNo: (c.fileNo || "").trim(), away: d.away.slice() }, plans[k]);
+        map[id] = caseFromPlan({ date: d.date, kind: "elective", list: d.list, title: c.title.trim(), lib, cat: c.cat, ladder: c.ladder || "", steps: orderedSteps(c), specialist: (c.specialist || "").trim(), consultant: (c.consultant || "").trim(), priv: privOfCase(c).key, fileNo: (c.fileNo || "").trim(), thesis: c.thesis || "", away: d.away.slice() }, plans[k]);
         if (c.createdAt) map[id].createdAt = c.createdAt;
       }
       if (await saveCases(map)) { closeModal(); S.view = "theatre"; S.ttab = "cases"; S.theatreYM = d.date.slice(0, 7); render(); toast(d.editing ? "List updated" : `${d.cases.length} case${d.cases.length === 1 ? "" : "s"} saved`); }
@@ -3491,7 +3502,7 @@ function onField(e) {
     if (t.dataset.pick === "xids") { Object.keys(d.xfor).forEach(x => { if (!set.has(x)) delete d.xfor[x]; }); d.allSteps.forEach(k => { if (d.out[k].who && !isSurgeon(d.out[k].who) && d.out[k].who !== NOT_DONE && !doersOf(d).includes(d.out[k].who)) d.out[k] = { who: "" }; }); }
     rerender = true;
   }
-  else if (t.dataset.lc != null) d.cases[+t.dataset.lc][t.dataset.f] = t.value;
+  else if (t.dataset.lc != null) { d.cases[+t.dataset.lc][t.dataset.f] = t.value; if (t.dataset.f === "thesis" && e.type === "change") rerender = true; }
   else if (t.dataset.rexc != null) d.team[+t.dataset.rexc].reason = t.value;
   else if (t.dataset.rfor) d.xfor[t.dataset.rfor] = t.value;
   else if (t.dataset.rwho) { if (e.type !== "change") return; const o = d.out[t.dataset.rwho] = d.out[t.dataset.rwho] || {}; o.who = t.value; if (!t.value || isSurgeon(t.value) || t.value === NOT_DONE) o.o = null; o.reason = null; rerender = true; }
