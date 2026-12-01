@@ -801,7 +801,7 @@ const avatar = (id, size) => `<span class="av ${size || ""} l${lvlOf(id)}" aria-
 const person = (id, extra) => `<span class="person">${avatar(id, "sm")}<span class="nm">${esc(nm(id))}</span>${extra || ""}</span>`;
 
 /* ---------- state ---------- */
-const SETTINGS_DEFAULT = { launch: "2026-11", specialists: [], categories: [], customSteps: {}, aliases: {}, shiftStart: RULE.shiftStart, copyAr: true };
+const SETTINGS_DEFAULT = { launch: "2026-11", specialists: [], phones: [], categories: [], customSteps: {}, aliases: {}, shiftStart: RULE.shiftStart, copyAr: true };
 const S = {
   mode: "loading", db: null, canEdit: true,
   residents: {}, caseDocs: {}, rota: {}, library: {}, settings: clone(SETTINGS_DEFAULT),
@@ -2590,6 +2590,9 @@ function settingsView() {
   <div class="grid2"><div class="card stack"><h2 class="hrow">${ic("users")}Specialists</h2><p class="small muted">The names offered when recording who supervised a case. Use the same spelling each time: a count needs performances from two different specialists.</p>
     <textarea id="set-specs" rows="8" ${dis} placeholder="One name per line">${esc((s.specialists || []).join("\n"))}</textarea>
     ${can ? `<div><button class="btn primary" data-act="set-specs">Save specialists</button></div>` : ""}</div>
+  <div class="card stack"><h2 class="hrow">${ic("message")}WhatsApp numbers</h2><p class="small muted">So a copied list mentions each person. One per line: name, then number (010… or with the country code). Residents match by their name or linked Arabic name; consultants and specialists by the name typed on the case. A mention works for people in the WhatsApp group.</p>
+    <textarea id="set-phones" rows="8" ${dis} dir="auto" placeholder="Abanob Esmat, 01012345678&#10;Dr Ahmed Gamal, 01198765432">${esc((s.phones || []).map(([n, x]) => n + ", " + x).join("\n"))}</textarea>
+    ${can ? `<div><button class="btn primary" data-act="set-phones">Save numbers</button></div>` : ""}</div>
   <div class="card stack"><h2 class="hrow">${ic("layers")}Case categories</h2><p class="small muted">Classify cases beyond the three in the program document. "Ladder" splits the steps along the residents' ladders; "Advanced" leaves the main steps to the specialist and gives the closure to a senior or midsenior.</p>
     <div class="stack" style="gap:6px">${cats().map(c => `<div class="row"><span class="rname">${esc(c.name)}</span><span class="chip line">${c.rule === "advanced" ? "Advanced" : "Ladder"}</span>${CATS_BUILTIN.includes(c) ? `<span class="small muted">Built in</span>` : can ? `<button class="btn ghost sm" data-act="cat-del" data-id="${c.id}" style="margin-left:auto">Remove</button>` : ""}</div>`).join("")}</div>
     ${can ? `<div class="newstep" style="grid-template-columns:minmax(0,1fr) auto auto"><label class="field"><span>New category</span><input type="text" id="cat-name" placeholder="e.g. Pediatric, Endoscopic"></label><label class="field"><span>Steps</span><select id="cat-rule"><option value="ladder">Ladder</option><option value="advanced">Advanced</option></select></label><button class="btn" data-act="cat-add">Add</button></div>` : ""}</div>
@@ -3088,19 +3091,55 @@ function caseFromPlan(base, plan) {
 
 /* ---------- WhatsApp text ---------- */
 const sayName = id => (S.settings.copyAr !== false && arName(id)) || nm(id);
-function caseText(c) {
-  const lines = [`*${caseTitle(c)}*${c.consultant ? " · " + c.consultant : ""}${c.specialist ? " · " + c.specialist : ""}${c.kind !== "elective" && c.time ? " · " + c.time : ""}`];
-  (c.team || []).forEach(t => lines.push(`• ${sayName(t.rid)}: ${t.steps && t.steps.length ? stepList(t.steps) : (ROLE_TEXT[t.role] || t.role).toLowerCase()}`));
-  if ((c.specialistSteps || []).length) lines.push(`• Specialist: ${stepList(c.specialistSteps)}`);
-  if ((c.consultantSteps || []).length) lines.push(`• Consultant: ${stepList(c.consultantSteps)}`);
-  if (caseStatus(c) === "postponed") lines.push("_Postponed_");
-  if (caseStatus(c) === "cancelled") lines.push("_Cancelled_");
+/* WhatsApp numbers, so a copied list mentions each person: "Name, number" lines in Settings, matched to a resident's
+   name or linked Arabic name, or to the consultant and specialist as typed on the case. */
+function waNumber(raw) {
+  let d = digits(String(raw || "")).replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (/^01\d{9}$/.test(d)) d = "2" + d;          // Egyptian mobile written locally: 010… → 2010…
+  else if (/^1\d{9}$/.test(d)) d = "20" + d;
+  return d.length >= 8 ? d : "";
+}
+function phoneOf(names) {
+  const want = names.filter(Boolean).map(normAr).filter(Boolean);
+  const hit = (S.settings.phones || []).find(([n]) => want.includes(normAr(n)));
+  return hit ? waNumber(hit[1]) : "";
+}
+const residentNames = id => [nm(id), arName(id)].concat(Object.values(S.settings.aliases || {}).filter(a => a && a.rid === id).map(a => a.raw));
+const mention = num => num ? " @" + num : "";
+// in the order of the operation: a ladder lists closure first, the message lists it last
+const stepLines = ks => (ks || []).map((k, i) => [stepType(k) === "close" ? 1 : 0, i, k]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => `   • ${stepLabel(x[2])}`);
+function caseText(c, n) {
+  const lines = [`*${n ? n + ". " : ""}${caseTitle(c)}*${c.kind !== "elective" && c.time ? " · " + c.time : ""}`];
+  const st = caseStatus(c);
+  if (st === "postponed") lines.push("_Postponed_");
+  if (st === "cancelled") lines.push("_Cancelled_");
+  const cons = (c.consultant || "").trim(), spec = (c.specialist || "").trim();
+  // with no specialist named, the specialist's steps are the consultant's
+  const consSteps = spec ? (c.consultantSteps || []) : orderedSteps(c).filter(k => (c.specialistSteps || []).includes(k) || (c.consultantSteps || []).includes(k));
+  if (cons || !spec || consSteps.length) {
+    lines.push(`*Consultant:* ${cons || "to be named"}${mention(cons && phoneOf([cons]))}`);
+    lines.push(...stepLines(consSteps));
+  }
+  if (spec) {
+    lines.push(`*Specialist:* ${spec}${mention(phoneOf([spec]))}`);
+    lines.push(...stepLines(c.specialistSteps));
+  }
+  // residents from the most senior down
+  const lv = id => S.residents[id] ? run(S.residents[id]).level : -1;
+  (c.team || []).slice().sort((a, b) => lv(b.rid) - lv(a.rid) || nm(a.rid).localeCompare(nm(b.rid))).forEach(t => {
+    const g = S.residents[t.rid] ? GROUP_NAME[groupOf(lv(t.rid))] : "Resident";
+    const tag = c.thesis && t.rid === c.thesis ? " (thesis)" : "";
+    const doing = t.steps && t.steps.length ? "" : ` — ${(ROLE_TEXT[t.role] || t.role).toLowerCase()}`;
+    lines.push(`*${g}:* ${sayName(t.rid)}${mention(phoneOf(residentNames(t.rid)))}${tag}${doing}`);
+    lines.push(...stepLines(t.steps));
+  });
   return lines.join("\n");
 }
 function dayText(date) {
   const list = allCases().filter(c => c.date === date && caseStatus(c) !== "cancelled");
   const lists = uniq(list.map(c => c.kind === "elective" ? (c.list || "Elective list") : "Emergency"));
-  return `*${dayLabel(date)}*\n` + lists.map(l => `\n_${l}_\n` + list.filter(c => (c.kind === "elective" ? (c.list || "Elective list") : "Emergency") === l).map(caseText).join("\n\n")).join("\n");
+  return `*${dayLabel(date)}*\n` + lists.map(l => `\n*_${l}_*\n\n` + list.filter(c => (c.kind === "elective" ? (c.list || "Elective list") : "Emergency") === l).map((c, i) => caseText(c, i + 1)).join("\n\n")).join("\n");
 }
 function copyText(text) {
   const fail = () => openModal({ type: "copy", draft: { text } });
@@ -3298,6 +3337,12 @@ document.addEventListener("click", async e => {
     case "base-ok": patchResident(S.rid, { stepBase: { [el.dataset.k]: Object.assign({}, S.residents[S.rid].stepBase[el.dataset.k], { ok: true }) } }, "Starting level confirmed"); break;
     case "lp-base": openModal({ type: "lpbase", draft: { n: +S.residents[S.rid].lpBase || 0 } }); break;
     case "lpb-save": if (await patchResident(S.rid, { lpBase: Math.max(0, +m.draft.n || 0) }, "Saved")) closeModal(); break;
+    case "set-phones": {
+      const rows = document.getElementById("set-phones").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.*?)[\s,;:\-–]+(\+?[\d\s٠-٩()-]{8,})$/); return m ? [m[1].trim(), m[2].trim()] : null; });
+      const bad = rows.filter(r => !r || !waNumber(r[1])).length;
+      if (await saveSettings({ phones: rows.filter(r => r && waNumber(r[1])) })) toast(bad ? `Numbers saved; ${bad} line${bad === 1 ? "" : "s"} without a name and number left out` : "Numbers saved");
+      break;
+    }
     case "set-specs": { const list = document.getElementById("set-specs").value.split("\n").map(s => s.trim()).filter(Boolean); if (await saveSettings({ specialists: list })) toast("Specialists saved"); break; }
     case "set-cons": {
       const names = uniq(document.getElementById("set-cons").value.split("\n").map(x => x.trim()).filter(Boolean));
