@@ -672,6 +672,8 @@ const LIB_BUILTIN = [
     steps: ["ec.pos", "em.incision", "ec.flap", "em.burr", "ec.sinus", "cr.hitch", "sb.cranial", "sb.air", "sb.repair", "sb.peri", "cr.final", "ec.dura", "ec.bone", "em.closure"] },
   { id: "b-ogm", name: "Olfactory groove meningioma excision", aliases: ["OGM excision", "Olfactory groove meningioma", "Bifrontal craniotomy for olfactory groove meningioma"], cat: "adv", ladder: "",
     steps: ["ec.pos", "em.incision", "ec.flap", "em.burr", "ec.sinus", "sb.cranial", "cr.hitch", "og.sss", "ec.debulk", "og.nerves", "og.base", "sb.repair", "sb.peri", "cr.final", "ec.dura", "ec.bone", "em.closure"] },
+  { id: "b-acdf1", name: "ACDF, 1 level", aliases: ["Anterior cervical discectomy and fusion", "Anterior cervical discectomy", "Anterior cervical discectomy and fusion, 1 level", "Single-level ACDF", "ACDF 1 level", "ACDF", "Cervical discectomy"], cat: "adv", ladder: "",
+    steps: ["ac.pos", "ac.level", "em.incision", "ce.platysma", "ac.plane", "ac.longus", "ac.disc", "ac.decomp", "ac.cage", "ac.plate", "cr.final", "ce.drain", "ce.platclose", "em.closure"] },
   { id: "b-acdf2", name: "ACDF, 2 levels", aliases: ["Anterior cervical discectomy and fusion, 2 levels", "Two-level ACDF", "ACDF 2 levels", "Cervical discectomy, 2 levels"], cat: "adv", ladder: "",
     steps: ["ac.pos", "ac.level", "em.incision", "ce.platysma", "ac.plane", "ac.longus", "ac.disc@LV1", "ac.decomp@LV1", "ac.cage@LV1", "ac.disc@LV2", "ac.decomp@LV2", "ac.cage@LV2", "ac.plate", "cr.final", "ce.drain", "ce.platclose", "em.closure"] },
   { id: "b-cea", name: "Carotid endarterectomy", aliases: ["CEA", "Carotid endarterectomy (CEA)", "Endarterectomy"], cat: "adv", ladder: "",
@@ -1029,12 +1031,12 @@ const PRIV_SHAPE = {
 /* Every procedure on the list is in the case library; the ladder procedures already there take theirs. */
 {
   const ladderPriv = { "b-cranio": "edh", "b-vent": "vps", "b-csdh": "csdh", "b-lp": "lp", "b-spine": "plif", "b-lfix1": "plif", "b-lfix1c": "plif", "b-lfix25": "plif", "b-lfix4s1": "plif", "b-pcf3": "postcerv", "b-metopic": "strip", "b-tp": "vps", "b-psm": "psm", "b-pft": "pfcrani",
-    "b-ogm": "sbmen", "b-acdf2": "acdf", "b-cea": "cea", "b-ldeb": "sea", "b-tfed": "mis", "b-ube": "mis", "b-lfen": "lami", "b-lidisc": "microdisc", "b-imsct": "imsct" };
+    "b-ogm": "sbmen", "b-acdf1": "acdf", "b-acdf2": "acdf", "b-cea": "cea", "b-ldeb": "sea", "b-tfed": "mis", "b-ube": "mis", "b-lfen": "lami", "b-lidisc": "microdisc", "b-imsct": "imsct" };
   // wound debridement and the scalp or skull epidermoid cyst aren't on the list: they take the Core default
   // the pneumocephalus repair and the pterional approach aren't on the list: they take the Advanced default
   LIB_BUILTIN.forEach(b => { if (ladderPriv[b.id]) b.priv = ladderPriv[b.id]; });
-  // a library case that is the whole procedure stands for it; one that is a single kind of it (two-level ACDF, OGM) leaves the general entry
-  const taken = new Set(["edh", "vps", "csdh", "lp", "plif", "psm", "pfcrani", "cea", "microdisc", "positioning"]);
+  // a library case that is the whole procedure stands for it (ACDF has one- and two-level cases); one that is a single kind of it (OGM) leaves the general entry
+  const taken = new Set(["edh", "vps", "csdh", "lp", "plif", "psm", "pfcrani", "cea", "microdisc", "positioning", "acdf"]);
   PRIV.filter(p => !taken.has(p.key)).forEach(p => LIB_BUILTIN.push(Object.assign({ id: "p-" + p.key, name: p.short, cat: p.cat >= 3 ? "adv" : p.em ? "em" : "el", ladder: "", steps: privSteps(p), priv: p.key }, PRIV_SHAPE[p.key] || {})));
 }
 /* What kind of step each counter is, for the per-step table. */
