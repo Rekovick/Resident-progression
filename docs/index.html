@@ -693,7 +693,7 @@ const LIB_BUILTIN = [
     steps: ["ec.pos", "em.incision", "ec.flap", "em.burr", "ec.sinus", "sb.cranial", "cr.hitch", "og.sss", "ec.debulk", "og.nerves", "og.base", "sb.repair", "sb.peri", "cr.final", "ec.dura", "ec.bone", "em.closure"] },
   { id: "b-acdf1", name: "ACDF, 1 level", aliases: ["Anterior cervical discectomy and fusion", "Anterior cervical discectomy", "Anterior cervical discectomy and fusion, 1 level", "Single-level ACDF", "ACDF 1 level", "ACDF", "Cervical discectomy"], cat: "adv", ladder: "",
     steps: ["ac.pos", "ac.level", "em.incision", "ce.platysma", "ac.plane", "ac.longus", "ac.disc", "ac.decomp", "ac.cage", "ac.plate", "cr.final", "ce.drain", "ce.platclose", "em.closure"] },
-  { id: "b-acmf", name: "Anterior cervical microforaminotomy", aliases: ["Cervical anterior microforaminotomy", "Cervical anterior microforamenotomy", "Anterior cervical microforamenotomy", "Anterior cervical foraminotomy", "Anterior cervical foramenotomy", "Cervical anterior foraminotomy", "Anterior microforaminotomy", "Jho procedure"], cat: "adv", ladder: "",
+  { id: "b-acmf", slots: ["S", "J"], name: "Anterior cervical microforaminotomy", aliases: ["Cervical anterior microforaminotomy", "Cervical anterior microforamenotomy", "Anterior cervical microforamenotomy", "Anterior cervical foraminotomy", "Anterior cervical foramenotomy", "Cervical anterior foraminotomy", "Anterior microforaminotomy", "Jho procedure"], cat: "adv", ladder: "",
     steps: ["ac.pos", "ac.level", "em.incision", "ce.platysma", "ac.plane", "mf.expose", "mf.drill", "mf.root", "cr.final", "ce.drain", "ce.platclose", "em.closure"] },
   { id: "b-acdf2", name: "ACDF, 2 levels", aliases: ["Anterior cervical discectomy and fusion, 2 levels", "Two-level ACDF", "ACDF 2 levels", "Cervical discectomy, 2 levels"], cat: "adv", ladder: "",
     steps: ["ac.pos", "ac.level", "em.incision", "ce.platysma", "ac.plane", "ac.longus", "ac.disc@LV1", "ac.decomp@LV1", "ac.cage@LV1", "ac.disc@LV2", "ac.decomp@LV2", "ac.cage@LV2", "ac.plate", "cr.final", "ce.drain", "ce.platclose", "em.closure"] },
@@ -743,7 +743,7 @@ const LIB_BUILTIN = [
   { id: "b-tpr", slots: ["S", "J"], name: "Theco-peritoneal shunt revision", aliases: ["TP shunt revision", "Thecoperitoneal shunt revision", "Lumboperitoneal shunt revision", "LP shunt revision"], cat: "el", ladder: "",
     steps: ["tp.inc", "tr.explore", "tr.test", "tr.replace", "sp.closure"] },
   { id: "b-tp", name: "Theco-peritoneal shunt", cat: "el", ladder: "tp", steps: ["sp.closure", "tp.inc@BACK", "tp.inc@ABD", "ab.exp", "tp.thecal", "tp.passer"] },
-  { id: "b-psm", name: "Parasagittal meningioma excision", cat: "adv", ladder: "", steps: ["ec.pos", "em.incision", "ec.flap", "em.burr", "ec.sinus", "cr.hitch", "ec.duraopen", "ec.debulk", "ec.dissect", "ec.attach", "cr.final", "ec.dura", "ec.bone", "em.closure"] },
+  { id: "b-psm", slots: ["S", "M"], name: "Parasagittal meningioma excision", cat: "adv", ladder: "", steps: ["ec.pos", "em.incision", "ec.flap", "em.burr", "ec.sinus", "cr.hitch", "ec.duraopen", "ec.debulk", "ec.dissect", "ec.attach", "cr.final", "ec.dura", "ec.bone", "em.closure"] },
   { id: "b-pft", name: "Posterior fossa tumor excision", cat: "adv", ladder: "", steps: ["pf.pos", "em.incision", "pf.muscle", "em.burr", "pf.crani", "pf.c1", "em.hemo", "pf.duraopen", "ec.debulk", "pf.dissect", "cr.final", "ec.dura", "ec.bone", "pf.layers", "em.closure"] },
 ];
 const ATT = { on: "On time", late: "Late", exc: "Excused", unx: "No-show" };
