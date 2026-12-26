@@ -560,6 +560,10 @@ const STEP = {
   "ac.decomp": ["Posterior longitudinal ligament opening and osteophyte removal", 10, 8],
   "ac.cage": ["Cervical cage sizing and insertion", 8, 6],
   "ac.plate": ["Anterior plate and screw fixation", 8, 6],
+  // anterior cervical microforaminotomy: the ACDF approach on the symptomatic side, disc preserved, no cage or plate
+  "mf.expose": ["Medial longus colli resection and uncovertebral joint exposure", 8, 6],
+  "mf.drill": ["Uncovertebral joint drilling (microforaminotomy), protecting the vertebral artery", 10, 8],
+  "mf.root": ["Nerve root decompression: osteophyte and disc fragment removal", 10, 8],
   // intramedullary spinal cord tumor; the resection itself is the privilege's own counter, pk.imsct
   "im.duraopen": ["Midline durotomy and dural tack-up sutures", 5, 4],
   "im.myelotomy": ["Midline myelotomy", 8, 6],
@@ -657,7 +661,7 @@ const LADDERS = ["shared", "cranio", "vent", "csdh", "spine", "tp"];
 const CASE_LADDERS = ["cranio", "vent", "csdh", "lp", "spine", "tp"];
 const BASIC_EMERGENCY = ["shared", "cranio", "vent", "csdh"];
 /* Built-in steps outside the ladders, offered in the case editor's step picker. */
-const EXTRA_STEPS = [{ name: "Spinal cord", steps: ["im.duraopen", "im.myelotomy"] }, { name: "Minor procedures", steps: ["ci.mark", "ci.inject", "li.needle", "li.inject", "dr.remove", "dr.site"] }, { name: "Cervical spine", steps: ["ac.pos", "ac.level", "ac.plane", "ac.longus", "ac.disc", "ac.decomp", "ac.cage", "ac.plate", "pc.pos", "pc.muscle", "pc.lms", "pc.lam"] }, { name: "Elective spine", steps: ["sp.reduce", "wd.open", "ld.sample", "ld.debride", "ld.hardware", "ld.disc", "ld.wash", "te.pos", "te.needle", "te.dilate", "te.foramen", "te.disc", "te.hemo", "te.close", "ub.portals", "ub.dock", "ub.lam", "ub.flav", "ub.disc", "tr.explore", "tr.test", "tr.replace", "vp.pos", "vp.tunnel", "vp.distal"] }, { name: "Elective cranial", steps: ["ec.pos", "ec.flap", "ec.sinus", "ec.duraopen", "ec.debulk", "ec.dissect", "ec.attach", "ec.dura", "ec.bone", "pf.pos", "pf.muscle", "pf.crani", "pf.c1", "pf.duraopen", "pf.dissect", "pf.layers", "sb.cranial", "sb.air", "sb.repair", "sb.peri", "pt.fascia", "pt.temporalis", "pt.crani", "pt.sphenoid", "pt.duraopen", "pt.sylvian", "pt.lesion", "pt.layers", "an.proximal", "an.neck", "an.clip", "an.check", "og.sss", "og.nerves", "og.base", "ep.pos", "ep.dissect", "ep.excise", "ep.bone", "ep.dura", "cy.pos", "cy.flap", "cy.dura", "cy.osteo"] }, { name: "Vascular", steps: ["ce.pos", "ce.platysma", "ce.sheath", "ce.expose", "ce.clamp", "ce.arteriotomy", "ce.shunt", "ce.plaque", "ce.repair", "ce.unclamp", "ce.drain", "ce.platclose"] }];
+const EXTRA_STEPS = [{ name: "Spinal cord", steps: ["im.duraopen", "im.myelotomy"] }, { name: "Minor procedures", steps: ["ci.mark", "ci.inject", "li.needle", "li.inject", "dr.remove", "dr.site"] }, { name: "Cervical spine", steps: ["ac.pos", "ac.level", "ac.plane", "ac.longus", "ac.disc", "ac.decomp", "ac.cage", "ac.plate", "mf.expose", "mf.drill", "mf.root", "pc.pos", "pc.muscle", "pc.lms", "pc.lam"] }, { name: "Elective spine", steps: ["sp.reduce", "wd.open", "ld.sample", "ld.debride", "ld.hardware", "ld.disc", "ld.wash", "te.pos", "te.needle", "te.dilate", "te.foramen", "te.disc", "te.hemo", "te.close", "ub.portals", "ub.dock", "ub.lam", "ub.flav", "ub.disc", "tr.explore", "tr.test", "tr.replace", "vp.pos", "vp.tunnel", "vp.distal"] }, { name: "Elective cranial", steps: ["ec.pos", "ec.flap", "ec.sinus", "ec.duraopen", "ec.debulk", "ec.dissect", "ec.attach", "ec.dura", "ec.bone", "pf.pos", "pf.muscle", "pf.crani", "pf.c1", "pf.duraopen", "pf.dissect", "pf.layers", "sb.cranial", "sb.air", "sb.repair", "sb.peri", "pt.fascia", "pt.temporalis", "pt.crani", "pt.sphenoid", "pt.duraopen", "pt.sylvian", "pt.lesion", "pt.layers", "an.proximal", "an.neck", "an.clip", "an.check", "og.sss", "og.nerves", "og.base", "ep.pos", "ep.dissect", "ep.excise", "ep.bone", "ep.dura", "cy.pos", "cy.flap", "cy.dura", "cy.osteo"] }, { name: "Vascular", steps: ["ce.pos", "ce.platysma", "ce.sheath", "ce.expose", "ce.clamp", "ce.arteriotomy", "ce.shunt", "ce.plaque", "ce.repair", "ce.unclamp", "ce.drain", "ce.platclose"] }];
 const groupOf = lvl => lvl >= 6 ? "S" : lvl >= 4 ? "M" : lvl >= 1 ? "J" : "A";
 const GROUP_NAME = { J: "Junior", M: "Midsenior", S: "Senior", A: "Attached" };
 const GROUP_PLURAL = { S: "Seniors", M: "Midseniors", J: "Juniors", A: "Attached" };
@@ -689,6 +693,8 @@ const LIB_BUILTIN = [
     steps: ["ec.pos", "em.incision", "ec.flap", "em.burr", "ec.sinus", "sb.cranial", "cr.hitch", "og.sss", "ec.debulk", "og.nerves", "og.base", "sb.repair", "sb.peri", "cr.final", "ec.dura", "ec.bone", "em.closure"] },
   { id: "b-acdf1", name: "ACDF, 1 level", aliases: ["Anterior cervical discectomy and fusion", "Anterior cervical discectomy", "Anterior cervical discectomy and fusion, 1 level", "Single-level ACDF", "ACDF 1 level", "ACDF", "Cervical discectomy"], cat: "adv", ladder: "",
     steps: ["ac.pos", "ac.level", "em.incision", "ce.platysma", "ac.plane", "ac.longus", "ac.disc", "ac.decomp", "ac.cage", "ac.plate", "cr.final", "ce.drain", "ce.platclose", "em.closure"] },
+  { id: "b-acmf", name: "Anterior cervical microforaminotomy", aliases: ["Cervical anterior microforaminotomy", "Cervical anterior microforamenotomy", "Anterior cervical microforamenotomy", "Anterior cervical foraminotomy", "Anterior cervical foramenotomy", "Cervical anterior foraminotomy", "Anterior microforaminotomy", "Jho procedure"], cat: "adv", ladder: "",
+    steps: ["ac.pos", "ac.level", "em.incision", "ce.platysma", "ac.plane", "mf.expose", "mf.drill", "mf.root", "cr.final", "ce.drain", "ce.platclose", "em.closure"] },
   { id: "b-acdf2", name: "ACDF, 2 levels", aliases: ["Anterior cervical discectomy and fusion, 2 levels", "Two-level ACDF", "ACDF 2 levels", "Cervical discectomy, 2 levels"], cat: "adv", ladder: "",
     steps: ["ac.pos", "ac.level", "em.incision", "ce.platysma", "ac.plane", "ac.longus", "ac.disc@LV1", "ac.decomp@LV1", "ac.cage@LV1", "ac.disc@LV2", "ac.decomp@LV2", "ac.cage@LV2", "ac.plate", "cr.final", "ce.drain", "ce.platclose", "em.closure"] },
   { id: "b-cea", name: "Carotid endarterectomy", aliases: ["CEA", "Carotid endarterectomy (CEA)", "Endarterectomy"], cat: "adv", ladder: "",
@@ -1076,6 +1082,7 @@ const STEP_TYPE = {
   "sb.cranial": "bone", "sb.air": "dura", "sb.repair": "crit", "sb.peri": "hemo",
   "og.sss": "crit", "og.nerves": "crit", "og.base": "crit",
   "ac.pos": "pos", "ac.level": "expose", "ac.plane": "expose", "ac.longus": "expose", "ac.disc": "crit", "ac.decomp": "crit", "ac.cage": "crit", "ac.plate": "crit",
+  "mf.expose": "expose", "mf.drill": "crit", "mf.root": "crit",
   "ce.pos": "pos", "ce.platysma": "expose", "ce.sheath": "expose", "ce.expose": "crit", "ce.clamp": "crit", "ce.arteriotomy": "crit", "ce.shunt": "crit", "ce.plaque": "crit", "ce.repair": "crit", "ce.unclamp": "crit", "ce.drain": "close", "ce.platclose": "close",
   "ld.sample": "expose", "ld.debride": "crit", "ld.hardware": "crit", "ld.disc": "crit", "ld.wash": "close",
   "te.pos": "pos", "te.needle": "crit", "te.dilate": "bone", "te.foramen": "bone", "te.disc": "crit", "te.hemo": "hemo", "te.close": "close",
